@@ -31,6 +31,7 @@
   --c-kind: #B02A6A;
   --c-print: #A15600;
   --c-art: #0E7C86;
+  --c-words: #7A5A00;
   --chip-bg: #FFFFFF;
   --paper: #FFFFFF;
   --paper-ink: #111111;
@@ -43,14 +44,14 @@
   :root:not([data-theme="light"]) {
     --bg: #0F1B2E; --surface: #182842; --ink: #EAF2FF; --ink-soft: #C9D6EC; --line: #EAF2FF;
     --chip-bg: #182842;
-    --c-move: #FF7A63; --c-make: #A28CFF; --c-brain: #5CAEFF; --c-explore: #3FCB9D; --c-kind: #FF7DB6; --c-print: #FFAA3D; --c-art: #4FD1DB;
+    --c-move: #FF7A63; --c-make: #A28CFF; --c-brain: #5CAEFF; --c-explore: #3FCB9D; --c-kind: #FF7DB6; --c-print: #FFAA3D; --c-art: #4FD1DB; --c-words: #F2C94C;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #0F1B2E; --surface: #182842; --ink: #EAF2FF; --ink-soft: #C9D6EC; --line: #EAF2FF;
   --chip-bg: #182842;
-  --c-move: #FF7A63; --c-make: #A28CFF; --c-brain: #5CAEFF; --c-explore: #3FCB9D; --c-kind: #FF7DB6; --c-print: #FFAA3D; --c-art: #4FD1DB;
+  --c-move: #FF7A63; --c-make: #A28CFF; --c-brain: #5CAEFF; --c-explore: #3FCB9D; --c-kind: #FF7DB6; --c-print: #FFAA3D; --c-art: #4FD1DB; --c-words: #F2C94C;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -145,6 +146,16 @@ svg.i { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: rou
 .write-line i { display: inline-block; width: 60%; border-bottom: 3px solid var(--paper-ink); }
 
 .sheet-name { color: var(--paper-ink); }
+.sent { list-style: none; padding: 0; margin: 0 auto; max-width: 580px; display: flex; flex-direction: column; gap: 20px; font-size: 1.2rem; font-weight: 800; counter-reset: s; }
+.sent li { counter-increment: s; }
+.sent li::before { content: counter(s) ". "; }
+.tiles { display: inline-flex; flex-wrap: wrap; gap: 6px; vertical-align: middle; }
+.tiles span { border: 2px solid var(--paper-ink); border-radius: 8px; padding: 1px 9px; }
+.wl { display: block; border-bottom: 2px solid var(--paper-ink); height: 2em; }
+.bank { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; max-width: 600px; margin: 0 auto 20px; }
+.bank div { border: 2px solid var(--paper-ink); border-radius: 10px; padding: 8px 10px; font-weight: 700; line-height: 1.6; }
+.bank b { display: block; font-family: var(--display); font-weight: 400; font-size: 1.2rem; }
+.draw-box { border: 2px dashed var(--paper-ink); border-radius: 10px; height: 180px; max-width: 580px; margin: 20px auto 0; padding: 6px 10px; font-size: .9rem; color: var(--paper-soft); }
 
 /* Mode tabs */
 .modes { display: flex; border: 3px solid var(--line); border-radius: 18px; overflow: hidden; box-shadow: 4px 4px 0 var(--line); background: var(--surface); }
@@ -396,6 +407,7 @@ body:not([data-mode="art"]) #artArea { display: none !important; }
     brain: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
     explore: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l6 6"/>',
     kind: '<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>',
+    words: '<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/>',
     print: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',
     art: '<path d="M12 3a9 9 0 0 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-1-.8-1.4-.8-2.3 0-.9.7-1.6 1.6-1.6H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10" cy="7.3" r="1.2"/><circle cx="14.6" cy="7.3" r="1.2"/>'
   };
@@ -405,6 +417,7 @@ body:not([data-mode="art"]) #artArea { display: none !important; }
     move: { label: 'Move', color: 'var(--c-move)' },
     make: { label: 'Make', color: 'var(--c-make)' },
     brain: { label: 'Think', color: 'var(--c-brain)' },
+    words: { label: 'Sentences', color: 'var(--c-words)' },
     explore: { label: 'Explore', color: 'var(--c-explore)' },
     kind: { label: 'Kind', color: 'var(--c-kind)' },
     print: { label: 'Print', color: 'var(--c-print)' },
@@ -432,6 +445,18 @@ body:not([data-mode="art"]) #artArea { display: none !important; }
   const RHYME = ['cat', 'bug', 'hat', 'sun', 'bee', 'cake', 'frog', 'star', 'bed', 'king'];
   const TWISTERS = ['Red lorry, yellow lorry', 'She sells sea shells by the sea shore', 'Six slippery snails slid slowly seaward', 'Fresh French fried fish', 'Big black bugs bleed blue blood', 'Kitty caught the kitten in the kitchen'];
   const LETTERS = 'ABCDEFGHIJKLMNOPRSTW'.split('');
+  const NOUNS = ['dog', 'rocket', 'banana', 'teacher', 'dragon', 'beach', 'robot', 'cake', 'tree', 'bus', 'ball', 'moon', 'shoe', 'pirate', 'garden', 'puddle', 'castle', 'bike', 'snail', 'pizza'];
+  const VERBS = ['jumped', 'ate', 'sang', 'slept', 'ran', 'found', 'built', 'splashed', 'laughed', 'climbed', 'danced', 'hid', 'flew', 'dropped', 'painted'];
+  const ADJS = ['tiny', 'huge', 'sticky', 'sparkly', 'grumpy', 'fluffy', 'noisy', 'slimy', 'happy', 'spotty', 'cold', 'shiny', 'silly', 'brave', 'smelly'];
+  const SHORT = ['The dog ran.', 'A bird sang.', 'I ate.', 'The car stopped.', 'My cat slept.', 'The baby laughed.', 'A frog jumped.', 'The rain fell.'];
+  const STARTS = ['I was so surprised when', 'My favourite day was when', 'If I could fly, I would', 'The best thing about school is', 'If I had a pet dragon, it would', 'When I grow up, I want to', 'The funniest thing I ever saw was', 'If I was invisible, I would'];
+  const JOIN = [['It was raining.', 'I took my umbrella.', 'It was raining, so I took my umbrella.'], ['I like apples.', 'I like bananas.', 'I like apples and I like bananas.'], ['I wanted to play outside.', 'It was too dark.', 'I wanted to play outside, but it was too dark.'], ['The dog was hungry.', 'I gave him his dinner.', 'The dog was hungry, so I gave him his dinner.'], ['I can swim.', 'My sister can swim too.', 'I can swim and my sister can swim too.'], ['I tried to catch the ball.', 'I dropped it.', 'I tried to catch the ball, but I dropped it.'], ['I was tired.', 'I went to bed early.', 'I was tired, so I went to bed early.']];
+  const QWORDS = ['Who', 'What', 'Where', 'When', 'Why', 'How'];
+  // Sentences to unscramble or fix. [correct sentence, lower-case no-punctuation version for "fix it"]
+  const SENTS = ['The cat sat on the mat.', 'I like to eat red apples.', 'My dog can run very fast.', 'We went to the beach today.', 'The big frog jumped in the pond.', 'Can you see the bird?', 'The sun is hot and bright.', 'I have a blue bike.', 'The koala is asleep in the tree.', 'My friend and I play at the park.', 'Look at that funny monkey!', 'The fish swam under the boat.', 'Where is my other shoe?', 'I can read a book by myself.'];
+  const FIX = ['The dog is big.', 'I like pizza.', 'Sam has a red hat.', 'We play at the park.', 'My cat is called Tom.', 'Can you swim?', 'The bus is late.', 'I saw a kangaroo.', 'Where is my shoe?', 'Mia and I went to the zoo.', 'It is my birthday on Monday.', 'Do you like ice cream?'];
+  const jumble = sent => { const w = sent.replace(/[.?!]/g, '').split(' ').map((x, i) => (i === 0 && x !== 'I') ? x.toLowerCase() : x); let j; do { j = shuffle(w); } while (w.length > 1 && j.join(' ') === w.join(' ')); return j; };
+  const unfix = sent => sent.replace(/[.?!]$/, '').split(' ').map(x => x === 'I' ? 'i' : x.toLowerCase()).join(' ');
   const COUNTERS = ['doors', 'windows', 'chairs', 'lights', 'beds', 'taps'];
 
   // Challenge pool. Each item is an object or a function that returns one.
@@ -495,6 +520,31 @@ body:not([data-mode="art"]) #artArea { display: none !important; }
     () => { const c = pick(COUNTERS); return { cat: 'brain', title: 'Guess and count', text: 'Guess how many ' + c + ' are in your house. Then go and count them. How close were you?' }; },
     () => ({ cat: 'brain', title: 'Tongue twister', text: 'Say this 3 times, fast: “' + pick(TWISTERS) + '”' }),
     { cat: 'brain', title: 'What am I?', text: 'Think of an animal. Give your grown-up clues (but don’t say its name!) until they guess it.', need: 'a grown-up' },
+
+    // SENTENCES
+    () => { const w = [pick(NOUNS), pick(VERBS), pick(ADJS)]; return { cat: 'words', title: 'Three-word sentence', text: 'Make up one sentence that uses all 3 of these words: ' + shuffle(w).join(', ') + '. Say it out loud, then try to write it down.' }; },
+    () => { const l = pick('BCDFGHLMPRST'.split('')); return { cat: 'words', title: 'Silly ' + l + ' sentence', text: 'Make up a silly sentence where almost every word starts with ' + l + '. For S it could be: “Silly Sam sat on seven sausages.”' }; },
+    () => ({ cat: 'words', title: 'Finish it 3 ways', text: 'Finish this sentence in 3 different ways: “' + pick(STARTS) + '…”' }),
+    () => { const s = pick(SHORT); return { cat: 'words', title: 'Super-size it', text: 'Here is a tiny sentence: “' + s + '” Make it longer and better. Add WHO it was, WHERE it happened and WHEN. How many words can you get to?' }; },
+    () => { const q = shuffle(QWORDS).slice(0, 3); return { cat: 'words', title: 'Question time', text: 'Ask your grown-up 3 questions. The first starts with “' + q[0] + '”, the next with “' + q[1] + '” and the last with “' + q[2] + '”.', need: 'a grown-up' }; },
+    { cat: 'words', title: 'Guess my thing', text: 'Pick something in the room. Say 3 sentences about it, but don’t say its name. Can your grown-up guess what it is?', need: 'a grown-up' },
+    { cat: 'words', title: 'Because…', text: 'Say 3 sentences like this: “I like ___ because ___.” Use a different thing each time.' },
+    { cat: 'words', title: 'My day sentence', text: 'Write one sentence about your day. Start with a capital letter and finish with a full stop.', need: 'paper and a pencil' },
+    () => ({ cat: 'words', title: 'Picture caption', text: 'Draw a ' + pick(ADJS) + ' ' + pick(ANIMALS) + '. Then write a sentence underneath that tells what it is doing.', need: 'paper and pencils' }),
+    () => { const j = pick(JOIN); return { cat: 'words', title: 'Join them up', text: 'Join these into one sentence using “and”, “but” or “so”:  “' + j[0] + '”  “' + j[1] + '”', answer: j[2] }; },
+    () => { const s = pick(SENTS); return { cat: 'words', title: 'Mixed-up sentence', text: 'These words are all mixed up. Put them in the right order:  ' + jumble(s).join('   '), answer: s }; },
+    () => { const s = pick(FIX); return { cat: 'words', title: 'Fix it!', text: 'This sentence is missing its capital letter and its full stop (or question mark). Say how to fix it:  “' + unfix(s) + '”', answer: s }; },
+    { cat: 'words', title: 'Sentence chain', text: 'Take turns with your grown-up. Each person adds ONE word to make a sentence. How long can it get and still make sense?', need: 'a grown-up' },
+    { cat: 'words', title: 'Feelings sentences', text: 'Finish these: “I feel happy when…”, “I feel brave when…” and “I feel sleepy when…”' },
+    () => { const n = R(4, 7); return { cat: 'words', title: n + '-word sentence', text: 'Make a sentence with exactly ' + n + ' words. Count them on your fingers. Then make another one!' }; },
+    () => ({ cat: 'words', title: 'Describe it', text: 'Say one sentence about a ' + pick(NOUNS) + ' using 3 describing words. Like: “The big, red, noisy bus zoomed past.”' }),
+    { cat: 'words', title: 'News reporter', text: 'Use a spoon as a microphone. Be a news reporter and tell 3 sentences about something that happened today.', need: 'a spoon' },
+    () => ({ cat: 'words', title: 'Three-sentence story', text: 'Tell a story about a ' + pick(THINGS) + ' in just 3 sentences: a beginning, a middle and an end.' }),
+    { cat: 'words', title: 'Yesterday sentence', text: 'Say 3 sentences that start with “Yesterday I…”. Then say 3 that start with “Tomorrow I will…”.' },
+    { cat: 'words', title: 'Toy postcard', text: 'Write a postcard to one of your toys. Use 3 sentences. Tell them where you went and what you saw.', need: 'paper or a card, and a pencil' },
+    { cat: 'print', title: 'Sentence builder', text: 'Pick one thing from each box to make a sentence. Write 3 sentences. Make one of them really silly!', sheet: 'builder' },
+    { cat: 'print', title: 'Mixed-up sentences', text: 'The words are all mixed up. Write each sentence in the right order. Don’t forget the capital letter, and the full stop, question mark or exclamation mark at the end!', sheet: 'unscramble' },
+    { cat: 'print', title: 'Fix the sentences', text: 'These sentences forgot their capital letters and full stops (or question marks). Write each one again the right way.', sheet: 'fixit' },
 
     // EXPLORE
     { cat: 'explore', title: 'Leaf line-up', text: 'Find 5 different leaves. Line them up from smallest to biggest.' },
@@ -634,7 +684,24 @@ body:not([data-mode="art"]) #artArea { display: none !important; }
     return { title: 'Dots and boxes', html: '<svg viewBox="0 0 ' + W + ' ' + W + '" width="' + W + '" role="img" aria-label="Grid of dots">' + c + '</svg><div class="write-line" style="display:flex;gap:30px;flex-wrap:wrap;justify-content:center"><span>Me: ____ boxes</span><span>Grown-up: ____ boxes</span></div>' };
   }
 
+  function unscrambleSheet() {
+    const list = shuffle(SENTS).slice(0, 5);
+    return { title: 'Mixed-up sentences', html: '<ol class="sent">' + list.map(s => '<li><span class="tiles">' + jumble(s).map(w => '<span>' + esc(w) + '</span>').join('') + '</span><i class="wl"></i></li>').join('') + '</ol><div class="key">Answers for grown-ups: ' + list.map((s, i) => (i + 1) + ') ' + esc(s)).join('  ') + '</div>' };
+  }
+  function fixitSheet() {
+    const list = shuffle(FIX).slice(0, 6);
+    return { title: 'Fix the sentences', html: '<ol class="sent">' + list.map(s => '<li>' + esc(unfix(s)) + '<i class="wl"></i></li>').join('') + '</ol><div class="key">Answers for grown-ups: ' + list.map((s, i) => (i + 1) + ') ' + esc(s)).join('  ') + '</div>' };
+  }
+  function builderSheet() {
+    const who = shuffle(['A dinosaur', 'My teacher', 'A tiny mouse', 'The robot', 'A pirate', 'My dog', 'A grumpy king', 'The baby', 'An alien']).slice(0, 5);
+    const did = shuffle(['ate a pizza', 'danced', 'fell asleep', 'sang a song', 'built a sandcastle', 'jumped up and down', 'found a treasure', 'sneezed', 'read a book']).slice(0, 5);
+    const where = shuffle(['on the moon', 'in the bath', 'at school', 'under the bed', 'at midnight', 'up a tree', 'in the rain', 'at the beach', 'on a bus']).slice(0, 5);
+    const col = (h, a) => '<div><b>' + h + '</b>' + a.join('<br>') + '</div>';
+    return { title: 'Sentence builder', html: '<div class="bank">' + col('Who?', who) + col('Did what?', did) + col('Where or when?', where) + '</div><ol class="sent">' + '<li><i class="wl"></i></li>'.repeat(3) + '</ol><div class="draw-box">Draw your silliest sentence here</div>' };
+  }
+
   const SHEETS = {
+    unscramble: unscrambleSheet, fixit: fixitSheet, builder: builderSheet,
     maze: () => ({ title: 'Maze escape', html: mazeSVG() }),
     words: wordSearch, sums: sumsSheet, hunt: huntSheet, code: codeSheet, squiggle: squiggleSheet, dots: dotsSheet
   };
