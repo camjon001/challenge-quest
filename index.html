@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-title" content="Challenges">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="favicon.png">
 <meta name="theme-color" content="#E4F0FA">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}</style>
 <title>Challenge Quest</title>
@@ -243,6 +245,25 @@ body:not([data-mode="art"]) #artArea { display: none !important; }
 .settings .row label { flex: 1 1 220px; }
 .settings p { margin: 0; font-size: .9rem; color: var(--ink-soft); max-width: 60ch; }
 
+.settings label.check { flex-direction: row; align-items: center; gap: 10px; cursor: pointer; }
+.settings .check input { width: 24px; height: 24px; flex: none; margin: 0; padding: 0; accent-color: var(--c-art); }
+.gate { position: fixed; inset: 0; z-index: 40; display: grid; place-items: start center; padding: max(12vh, 24px) 16px 16px; background: rgba(10, 20, 40, .6); overflow-y: auto; }
+.gate-box { background: var(--surface); color: var(--ink); border: 3px solid var(--line); border-radius: var(--radius); padding: 22px; width: min(100%, 420px); display: flex; flex-direction: column; gap: 14px; }
+.gate-box h2 { font-family: var(--display); font-weight: 400; font-size: 1.7rem; line-height: 1.1; margin: 0; }
+.gate-box p { margin: 0; }
+.gate-q { display: flex; align-items: center; gap: 12px; font-family: var(--display); font-size: 1.8rem; }
+.gate-q input { font: inherit; width: 4.2em; padding: 6px 10px; border: 3px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); }
+.gate-msg { font-weight: 800; min-height: 1.5em; }
+
+/* Tap-to-order word tiles */
+.wt { display: flex; flex-direction: column; gap: 12px; }
+.wt-row { display: flex; flex-wrap: wrap; gap: 10px; min-height: 62px; align-items: center; }
+.wt-line { border-bottom: 4px dashed color-mix(in srgb, var(--ink) 45%, transparent); padding-bottom: 8px; }
+.wt button { border: 3px solid var(--line); border-radius: 14px; background: color-mix(in srgb, var(--cc) 14%, var(--surface)); color: var(--ink); padding: 8px 16px; min-height: 48px; font-weight: 900; font-size: 1.25rem; box-shadow: 0 4px 0 var(--line); }
+.wt button:disabled { cursor: default; opacity: 1; }
+.wt.right .wt-line { border-bottom: 4px solid var(--yes); }
+.wt-msg { font-weight: 800; }
+
 #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 50; width: 100%; height: 100%; }
 
 @media (max-width: 480px) {
@@ -265,7 +286,7 @@ body:not([data-mode="art"]) #artArea { display: none !important; }
 @media print {
   :root { padding: 0 !important; }
   body { background: #fff; padding: 0 !important; }
-  .wrap > *, .sheet-actions, .hint, #confetti { display: none !important; }
+  .wrap > *, .sheet-actions, .hint, #confetti, #gate { display: none !important; }
   body:not([data-print="art"]) #printArea { display: block !important; }
   body[data-print="art"] #artArea { display: block !important; }
   #artArea > *:not(.art-work), .art-main > *:not(.art-sheet), .art-side { display: none !important; }
@@ -308,6 +329,11 @@ body:not([data-mode="art"]) #artArea { display: none !important; }
     <div class="card-body">
       <h2 id="cTitle"></h2>
       <p id="cText"></p>
+      <div class="wt" id="wt" hidden>
+        <div class="wt-row wt-line" id="wtLine" role="group" aria-label="Your sentence"></div>
+        <div class="wt-row" id="wtBank" role="group" aria-label="Words to use"></div>
+        <p class="wt-msg" id="wtMsg"></p>
+      </div>
       <p class="need" id="cNeed" hidden></p>
       <div class="answer" id="cAnswer" hidden></div>
     </div>
@@ -385,13 +411,15 @@ body:not([data-mode="art"]) #artArea { display: none !important; }
   </section>
 
   <details class="grownups" id="grownups">
-    <summary>Grown-ups: name, weekly reward and reading voice</summary>
+    <summary>Grown-ups: name, rewards, printing and reading voice</summary>
     <div class="settings">
       <div class="row">
         <label for="kidName">Child’s name (printed on sheets)<input id="kidName" type="text" maxlength="30" autocomplete="off" placeholder="Type his name"></label>
         <label for="goalNum">Weekly sticker goal<input id="goalNum" type="number" inputmode="numeric" min="1" max="50" value="10"></label>
       </div>
       <label for="reward">Reward for reaching the goal<input id="reward" type="text" maxlength="60" placeholder="e.g. A trip to the park"></label>
+      <label class="check" for="noPrint"><input id="noPrint" type="checkbox"><span>No printer: leave out challenges that need printing</span></label>
+      <label class="check" for="approve"><input id="approve" type="checkbox"><span>Ask a grown-up before giving each sticker (you answer a times table)</span></label>
       <div class="row" id="voiceRow">
         <label for="voiceSel">Reading voice<select id="voiceSel"></select></label>
         <button class="btn" id="testVoice" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>Test voice</button>
@@ -401,6 +429,18 @@ body:not([data-mode="art"]) #artArea { display: none !important; }
       <p id="offlineStatus" hidden></p>
     </div>
   </details>
+</div>
+<div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gateTitle" hidden>
+  <form class="gate-box" id="gateForm" novalidate>
+    <h2 id="gateTitle"></h2>
+    <p>Grown-ups, answer this to say yes:</p>
+    <label class="gate-q" for="gateIn"><span id="gateSum"></span><input id="gateIn" type="text" inputmode="numeric" maxlength="3" autocomplete="off"></label>
+    <p class="gate-msg" id="gateMsg" aria-live="polite"></p>
+    <div class="actions">
+      <button class="btn yes" type="submit">Yes</button>
+      <button class="btn" type="button" id="gateNo">Not yet</button>
+    </div>
+  </form>
 </div>
 <canvas id="confetti" aria-hidden="true"></canvas>
 
@@ -471,6 +511,21 @@ body:not([data-mode="art"]) #artArea { display: none !important; }
   const QWORDS = ['Who', 'What', 'Where', 'When', 'Why', 'How'];
   // Sentences to unscramble or fix. [correct sentence, lower-case no-punctuation version for "fix it"]
   const SENTS = ['The cat sat on the mat.', 'I like to eat red apples.', 'My dog can run very fast.', 'We went to the beach today.', 'The big frog jumped in the pond.', 'Can you see the bird?', 'The sun is hot and bright.', 'I have a blue bike.', 'The koala is asleep in the tree.', 'My friend and I play at the park.', 'Look at that funny monkey!', 'The fish swam under the boat.', 'Where is my other shoe?', 'I can read a book by myself.'];
+  // Other word orders that also make a good sentence.
+  const ALSO_OK = {
+    'The cat sat on the mat.': ['The mat sat on the cat.'],
+    'My dog can run very fast.': ['Can my dog run very fast?'],
+    'We went to the beach today.': ['Today we went to the beach.'],
+    'The big frog jumped in the pond.': ['The frog jumped in the big pond.', 'The pond jumped in the big frog.', 'The big pond jumped in the frog.'],
+    'Can you see the bird?': ['You can see the bird.'],
+    'The sun is hot and bright.': ['The sun is bright and hot.', 'Is the sun hot and bright?', 'Is the sun bright and hot?'],
+    'I have a blue bike.': ['Have I a blue bike?'],
+    'The koala is asleep in the tree.': ['Is the koala asleep in the tree?', 'The koala in the tree is asleep.', 'Is the koala in the tree asleep?', 'The tree is asleep in the koala.'],
+    'My friend and I play at the park.': ['I and my friend play at the park.', 'At the park my friend and I play.'],
+    'The fish swam under the boat.': ['The boat swam under the fish.', 'Under the boat the fish swam.'],
+    'I can read a book by myself.': ['Can I read a book by myself?', 'By myself I can read a book.']
+  };
+  const bare = sent => sent.replace(/[.?!]/g, '').toLowerCase();
   const FIX = ['The dog is big.', 'I like pizza.', 'Sam has a red hat.', 'We play at the park.', 'My cat is called Tom.', 'Can you swim?', 'The bus is late.', 'I saw a kangaroo.', 'Where is my shoe?', 'Mia and I went to the zoo.', 'It is my birthday on Monday.', 'Do you like ice cream?'];
   const jumble = sent => { const w = sent.replace(/[.?!]/g, '').split(' ').map((x, i) => (i === 0 && x !== 'I') ? x.toLowerCase() : x); let j; do { j = shuffle(w); } while (w.length > 1 && j.join(' ') === w.join(' ')); return j; };
   const unfix = sent => sent.replace(/[.?!]$/, '').split(' ').map(x => x === 'I' ? 'i' : x.toLowerCase()).join(' ');
@@ -550,7 +605,7 @@ body:not([data-mode="art"]) #artArea { display: none !important; }
     { cat: 'words', title: 'My day sentence', text: 'Write one sentence about your day. Start with a capital letter and finish with a full stop.', need: 'paper and a pencil' },
     () => ({ cat: 'words', title: 'Picture caption', text: 'Draw a ' + pick(ADJS) + ' ' + pick(ANIMALS) + '. Then write a sentence underneath that tells what it is doing.', need: 'paper and pencils' }),
     () => { const j = pick(JOIN); return { cat: 'words', title: 'Join them up', text: 'Join these into one sentence using “and”, “but” or “so”:  “' + j[0] + '”  “' + j[1] + '”', answer: j[2] }; },
-    () => { const s = pick(SENTS); return { cat: 'words', title: 'Mixed-up sentence', text: 'These words are all mixed up. Put them in the right order:  ' + jumble(s).join('   '), answer: s }; },
+    () => { const s = pick(SENTS); return { cat: 'words', title: 'Mixed-up sentence', text: 'These words are all mixed up. Tap them in the right order to make a sentence.', tiles: jumble(s), answer: s }; },
     () => { const s = pick(FIX); return { cat: 'words', title: 'Fix it!', text: 'This sentence is missing its capital letter and its full stop (or question mark). Say how to fix it:  “' + unfix(s) + '”', answer: s }; },
     { cat: 'words', title: 'Sentence chain', text: 'Take turns with your grown-up. Each person adds ONE word to make a sentence. How long can it get and still make sense?', need: 'a grown-up' },
     { cat: 'words', title: 'Feelings sentences', text: 'Finish these: “I feel happy when…”, “I feel brave when…” and “I feel sleepy when…”' },
@@ -560,9 +615,9 @@ body:not([data-mode="art"]) #artArea { display: none !important; }
     () => ({ cat: 'words', title: 'Three-sentence story', text: 'Tell a story about a ' + pick(THINGS) + ' in just 3 sentences: a beginning, a middle and an end.' }),
     { cat: 'words', title: 'Yesterday sentence', text: 'Say 3 sentences that start with “Yesterday I…”. Then say 3 that start with “Tomorrow I will…”.' },
     { cat: 'words', title: 'Toy postcard', text: 'Write a postcard to one of your toys. Use 3 sentences. Tell them where you went and what you saw.', need: 'paper or a card, and a pencil' },
-    { cat: 'print', title: 'Sentence builder', text: 'Pick one thing from each box to make a sentence. Write 3 sentences. Make one of them really silly!', sheet: 'builder' },
-    { cat: 'print', title: 'Mixed-up sentences', text: 'The words are all mixed up. Write each sentence in the right order. Don’t forget the capital letter, and the full stop, question mark or exclamation mark at the end!', sheet: 'unscramble' },
-    { cat: 'print', title: 'Fix the sentences', text: 'These sentences forgot their capital letters and full stops (or question marks). Write each one again the right way.', sheet: 'fixit' },
+    { cat: 'words', also: 'print', title: 'Sentence builder', text: 'Pick one thing from each box to make a sentence. Write 3 sentences. Make one of them really silly!', sheet: 'builder' },
+    { cat: 'words', also: 'print', title: 'Mixed-up sentences', text: 'The words are all mixed up. Write each sentence in the right order. Don’t forget the capital letter, and the full stop, question mark or exclamation mark at the end!', sheet: 'unscramble' },
+    { cat: 'words', also: 'print', title: 'Fix the sentences', text: 'These sentences forgot their capital letters and full stops (or question marks). Write each one again the right way.', sheet: 'fixit' },
 
     // EXPLORE
     { cat: 'explore', title: 'Leaf line-up', text: 'Find 5 different leaves. Line them up from smallest to biggest.' },
@@ -727,8 +782,9 @@ body:not([data-mode="art"]) #artArea { display: none !important; }
   // ---------- state ----------
   let cat = store.get('cat', 'all'); if (!CATS[cat]) cat = 'all';
   let stars = store.get('stars', 0);
-  const settings = Object.assign({ name: '', goal: 10, reward: '', voice: '' }, store.get('settings', {}));
+  const settings = Object.assign({ name: '', goal: 10, reward: '', voice: '', noPrint: false, approve: false }, store.get('settings', {}));
   const saveSettings = () => store.set('settings', settings);
+  if (settings.noPrint && cat === 'print') cat = 'all';
   let log = store.get('log', []); if (!Array.isArray(log)) log = [];
   let recent = [];
   let current = null, currentSheet = null, timerLeft = 0, timerId = null, claimed = false, timerEnd = 0, wakeLock = null;
@@ -745,10 +801,12 @@ body:not([data-mode="art"]) #artArea { display: none !important; }
 
 
   function choose() {
-    const idx = POOL.map((p, i) => i).filter(i => { const p = POOL[i]; const c = typeof p === 'function' ? null : p.cat; return cat === 'all' || (c ? c === cat : true); });
-    // functions: evaluate to find category
     const options = [];
-    idx.forEach(i => { const p = POOL[i]; const o = typeof p === 'function' ? p() : Object.assign({}, p); if (cat === 'all' || o.cat === cat) options.push([i, o]); });
+    POOL.forEach((p, i) => {
+      const o = typeof p === 'function' ? p() : Object.assign({}, p);
+      if (o.sheet && settings.noPrint) return;
+      if (cat === 'all' || o.cat === cat || o.also === cat) options.push([i, o]);
+    });
     let fresh = options.filter(o => !recent.includes(o[0]));
     if (!fresh.length) { recent = []; fresh = options; }
     const [i, o] = pick(fresh);
@@ -775,6 +833,7 @@ body:not([data-mode="art"]) #artArea { display: none !important; }
     $('cTitle').textContent = o.title;
     $('cText').textContent = o.text;
     $('cNeed').hidden = !o.need; if (o.need) $('cNeed').innerHTML = '<b>You need:</b> ' + o.need;
+    startTiles(o);
     $('cAnswer').hidden = true; $('cAnswer').textContent = o.answer || '';
     $('answerBtn').hidden = !o.answer;
     $('timerBtn').hidden = !o.timer; $('timer').hidden = !o.timer; $('timer').classList.remove('done');
@@ -783,6 +842,31 @@ body:not([data-mode="art"]) #artArea { display: none !important; }
     $('doneBtn').disabled = false;
     if (o.sheet) { buildSheet(o.sheet); $('printArea').hidden = false; } else { $('printArea').hidden = true; currentSheet = null; }
   }
+
+  // ---------- word tiles: tap words into order; tap one in the sentence to send it back ----------
+  let wtOrder = [], wtSolved = false;
+  function startTiles(o) { wtOrder = []; wtSolved = false; $('wt').hidden = !o.tiles; if (o.tiles) { $('wtMsg').textContent = ''; renderTiles(); } }
+  function renderTiles() {
+    const w = current.tiles, btn = i => '<button type="button" data-w="' + i + '"' + (wtSolved ? ' disabled' : '') + '>' + esc(w[i]) + '</button>';
+    $('wtLine').innerHTML = wtOrder.map(btn).join('');
+    $('wtBank').innerHTML = w.map((x, i) => wtOrder.includes(i) ? '' : btn(i)).join('');
+    $('wtBank').hidden = wtOrder.length === w.length;
+    $('wt').classList.toggle('right', wtSolved);
+  }
+  function tapTile(e) {
+    const b = e.target.closest('button'); if (!b || wtSolved || spinning) return;
+    const i = +b.dataset.w, at = wtOrder.indexOf(i);
+    if (at >= 0) wtOrder.splice(at, 1); else wtOrder.push(i);
+    $('wtMsg').textContent = ''; blip(at >= 0 ? 380 : 520, .06);
+    if (wtOrder.length === current.tiles.length) {
+      const mine = wtOrder.map(k => current.tiles[k]).join(' ').toLowerCase();
+      const hit = [current.answer].concat(ALSO_OK[current.answer] || []).find(x => bare(x) === mine);
+      if (hit) { wtSolved = true; $('wtMsg').textContent = 'Yes! ' + hit; blip(659, .12, .08); blip(784, .2, .2); speak('Yes! ' + hit); }
+      else { $('wtMsg').textContent = 'Not quite. Tap a word to send it back, then try again.'; blip(220, .12, .08); }
+    }
+    renderTiles();
+  }
+  $('wtLine').addEventListener('click', tapTile); $('wtBank').addEventListener('click', tapTile);
 
   function buildSheet(kind) {
     currentSheet = kind;
@@ -795,7 +879,7 @@ body:not([data-mode="art"]) #artArea { display: none !important; }
     if (spinning) return;
     window.speechSynthesis && speechSynthesis.cancel();
     const final = choose();
-    stopTimer(); $('doneBtn').disabled = true;
+    stopTimer(); $('doneBtn').disabled = true; $('wt').hidden = true;
     if (reduced) { show(final); return; }
     spinning = true; $('card').classList.add('spin');
     let n = 0; const steps = 7;
@@ -873,7 +957,7 @@ body:not([data-mode="art"]) #artArea { display: none !important; }
   }
   if (!hasSpeech) { $('readBtn').hidden = true; $('voiceRow').hidden = true; $('voiceTip').hidden = true; }
   else { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; setTimeout(loadVoices, 700); }
-  $('readBtn').addEventListener('click', () => speak(current.title + '. ' + current.text + (current.need ? '. You need: ' + current.need + '.' : '')));
+  $('readBtn').addEventListener('click', () => speak(current.title + '. ' + current.text + (current.tiles ? ' The words are: ' + current.tiles.join(', ') + '.' : '') + (current.need ? '. You need: ' + current.need + '.' : '')));
   $('voiceSel').addEventListener('change', e => { settings.voice = e.target.value; saveSettings(); });
   $('testVoice').addEventListener('click', () => speak('Hi' + (kidName() ? ' ' + kidName() : '') + '! Are you ready for your next challenge?'));
 
@@ -911,6 +995,17 @@ body:not([data-mode="art"]) #artArea { display: none !important; }
     document.querySelectorAll('.sheet-name').forEach(n => { n.textContent = kidName() || '______________'; });
   });
   $('goalNum').addEventListener('input', e => { const n = parseInt(e.target.value, 10); if (n > 0) { settings.goal = Math.min(50, n); saveSettings(); renderWeek(); } });
+  $('noPrint').checked = settings.noPrint; $('approve').checked = settings.approve;
+  $('noPrint').addEventListener('change', e => {
+    settings.noPrint = e.target.checked; saveSettings();
+    if (settings.noPrint && cat === 'print') { cat = 'all'; store.set('cat', cat); }
+    renderChips(); if (settings.noPrint && current.sheet) show(choose());
+  });
+  $('approve').addEventListener('change', e => {
+    if (e.target.checked) { settings.approve = true; saveSettings(); return; }
+    e.target.checked = true; // switching it off needs a grown-up too
+    askGrownUp('Switch off sticker checks?', () => { settings.approve = false; $('approve').checked = false; saveSettings(); });
+  });
   $('reward').addEventListener('input', e => { settings.reward = e.target.value; saveSettings(); renderWeek(); });
 
   // ---------- timer ----------
@@ -958,11 +1053,36 @@ body:not([data-mode="art"]) #artArea { display: none !important; }
     confetti();
     return msg;
   }
+  // Optional grown-up check: a times table that is too hard for him, with a new one after a wrong answer.
+  let gateYes = null, gateAnswer = 0, gateFrom = null;
+  function newGateSum() { const a = R(6, 9), b = R(6, 9); gateAnswer = a * b; $('gateSum').textContent = a + ' × ' + b + ' ='; $('gateIn').value = ''; }
+  function askGrownUp(title, yes) {
+    gateYes = yes; gateFrom = document.activeElement;
+    $('gateTitle').textContent = title; $('gateMsg').textContent = ''; newGateSum();
+    $('gate').hidden = false; $('gateIn').focus();
+  }
+  function closeGate() { $('gate').hidden = true; gateYes = null; if (gateFrom && gateFrom.focus) gateFrom.focus({ preventScroll: true }); }
+  $('gateForm').addEventListener('submit', e => {
+    e.preventDefault(); if (!gateYes) return;
+    if ($('gateIn').value.trim() === String(gateAnswer)) { const yes = gateYes; closeGate(); yes(); }
+    else { newGateSum(); $('gateMsg').textContent = 'Not quite. Here’s a new one.'; $('gateIn').focus(); }
+  });
+  $('gateNo').addEventListener('click', closeGate);
+  $('gate').addEventListener('keydown', e => {
+    if (e.key === 'Escape') { closeGate(); return; }
+    if (e.key !== 'Tab') return;
+    const f = [...$('gate').querySelectorAll('input, button')], i = f.indexOf(document.activeElement);
+    e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
+  });
+  const withApproval = go => { if (settings.approve) askGrownUp('Did he finish it?', go); else go(); };
   $('doneBtn').addEventListener('click', () => {
     if (claimed) return;
-    claimed = true; stopTimer();
-    $('cheer').textContent = award(current.cat, current.title);
-    $('cheer').hidden = false; $('doneBtn').disabled = true;
+    withApproval(() => {
+      if (claimed) return;
+      claimed = true; stopTimer();
+      $('cheer').textContent = award(current.cat, current.title);
+      $('cheer').hidden = false; $('doneBtn').disabled = true;
+    });
   });
 
   // ---------- print ----------
@@ -1004,7 +1124,7 @@ body:not([data-mode="art"]) #artArea { display: none !important; }
   }
 
   function renderChips() {
-    $('chips').innerHTML = Object.keys(CATS).filter(k => k !== 'art').map(k => '<button class="chip" data-k="' + k + '" aria-pressed="' + (k === cat) + '" style="--cc:' + CATS[k].color + '">' + svgI(k) + (k === 'all' ? 'Anything (random)' : CATS[k].label) + '</button>').join('');
+    $('chips').innerHTML = Object.keys(CATS).filter(k => k !== 'art' && !(k === 'print' && settings.noPrint)).map(k => '<button class="chip" data-k="' + k + '" aria-pressed="' + (k === cat) + '" style="--cc:' + CATS[k].color + '">' + svgI(k) + (k === 'all' ? 'Anything (random)' : CATS[k].label) + '</button>').join('');
   }
   $('chips').addEventListener('click', e => {
     const b = e.target.closest('.chip'); if (!b) return;
@@ -1462,9 +1582,12 @@ body:not([data-mode="art"]) #artArea { display: none !important; }
   });
   $('artPrint').addEventListener('click', () => doPrint($('artHint')));
   $('artFinish').addEventListener('click', () => {
+    if (artClaimed) return;
+    withApproval(() => {
     if (artClaimed) return; artClaimed = true;
     const title = artKind === 'colour' ? 'Coloured the ' + PAGES[artIdx.colour].name.toLowerCase() : 'Dot-to-dot: ' + DOTS[artIdx.dots].name;
     $('artCheer').textContent = award('art', title); $('artCheer').hidden = false; $('artFinish').disabled = true; saveArt();
+    });
   });
   // Bring the whole picture on screen, just under the sticky instruction line.
   function showBoard() {
